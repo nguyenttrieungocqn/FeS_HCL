@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Mô phỏng 3D thí nghiệm FeS tác dụng với HCl, đo thể tích H₂S và khảo sát các yếu tố ảnh hưởng đến tốc độ phản ứng." />
+  <link rel="icon" href="data:," />
+  <title>Phòng thí nghiệm 3D | FeS + HCl</title>
+
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">⚗</div>
+        <div>
+          <h1>Phòng thí nghiệm hóa học 3D</h1>
+          <div class="subtitle">Khảo sát tốc độ phản ứng · Sắt(II) sunfua và axit clohiđric</div>
+        </div>
+      </div>
+      <div class="top-chip">MÔ PHỎNG TƯƠNG TÁC · HÓA HỌC 10</div>
+    </header>
+
+    <section class="equation" aria-label="Phương trình hóa học">
+      <span class="label">PHƯƠNG TRÌNH PHẢN ỨNG</span>
+      <strong>FeS</strong><span class="arrow">+</span><strong>2HCl</strong>
+      <span class="arrow">→</span><strong>FeCl₂</strong><span class="arrow">+</span><strong>H₂S ↑</strong>
+    </section>
+
+    <div class="safety-badge" role="note"><strong>Khí H2S độc và có mùi trứng thối - Mô phỏng thực hiện trong tủ hút khí độc (Fume Hood)</strong></div>
+
+    <div class="layout">
+      <aside class="panel controls">
+        <h2 class="section-heading">Điều kiện thí nghiệm <small>Đầu vào</small></h2>
+
+        <div class="control">
+          <div class="control-head"><label for="acidRange">Nồng độ HCl</label><output id="acidValue">1,0 M</output></div>
+          <input id="acidRange" type="range" min="0.5" max="1.5" step="0.25" list="acidLevels" value="1" />
+          <datalist id="acidLevels">
+            <option value="0.5"></option><option value="0.75"></option><option value="1"></option>
+            <option value="1.25"></option><option value="1.5"></option>
+          </datalist>
+          <div class="range-scale"><span>0,50 M</span><span>1,50 M</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-head"><label for="gasCondition">Điều kiện quy đổi thể tích khí</label></div>
+          <select id="gasCondition">
+            <option value="ambient">25 °C, 1 bar</option>
+            <option value="standard">0 °C, 1 atm</option>
+          </select>
+        </div>
+
+        <div class="control">
+          <div class="control-head"><label for="sizeSelect">Kích thước hạt FeS</label></div>
+          <select id="sizeSelect">
+            <option value="0.2">Bột mịn · 0,2 mm</option>
+            <option value="1">Hạt nhỏ · 1 mm</option>
+            <option value="2" selected>Mảnh vừa · 2 mm</option>
+            <option value="5">Mảnh lớn · 5 mm</option>
+          </select>
+        </div>
+
+        <div class="fixed-note"><span>Khối lượng FeS</span><strong>1,76 g (cố định)</strong></div>
+
+        <details class="calibration">
+          <summary>Hiệu chỉnh nâng cao</summary>
+          <div class="control">
+            <div class="control-head"><label for="rateK">Hệ số tốc độ k</label></div>
+            <input id="rateK" type="number" min="0.0001" max="0.05" step="any" value="0.005" required />
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="order">Bậc phản ứng n</label></div>
+            <input id="order" type="number" min="0" max="3" step="any" value="1" required />
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="efficiency">Hiệu suất thu khí H<sub>thu</sub></label></div>
+            <input id="efficiency" type="number" min="0" max="1" step="any" value="0.86" required />
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="dissolved">Dung lượng giữ khí V<sub>tan</sub> (mL)</label></div>
+            <input id="dissolved" type="number" min="0" max="290" step="any" value="125" required />
+            <p class="hint calibration-hint">Thể tích khí tương đương trong 100 mL dung dịch, quy về 25 °C và 1 bar.</p>
+          </div>
+        </details>
+
+        <div class="fixed-note"><span>Thể tích dung dịch HCl</span><strong>100 mL (cố định)</strong></div>
+
+        <div class="btn-row">
+          <button class="btn primary" id="startBtn">▶ Bắt đầu</button>
+          <button class="btn secondary" id="resetBtn">↺ Làm mới</button>
+        </div>
+        <div class="speed-row">
+          <span>Tốc độ mô phỏng</span>
+          <div class="speed-buttons">
+            <button class="speed-btn" data-speed="1">×1</button>
+            <button class="speed-btn active" data-speed="5">×5</button>
+            <button class="speed-btn" data-speed="10">×10</button>
+          </div>
+        </div>
+        <p class="hint">Có thể thay đổi điều kiện trước khi bắt đầu. Khi phản ứng đang chạy, hãy nhấn <b>Làm mới</b> để áp dụng bộ thông số mới.</p>
+      </aside>
+
+      <section class="workspace">
+        <div class="panel visual-panel">
+          <div class="visual-top">
+            <div><div class="visual-title">MÔ HÌNH BÌNH TAM GIÁC</div><div class="visual-sub">Bình phản ứng và ống tiêm thu khí H₂S</div></div>
+            <div class="live-state"><span class="dot" id="stateDot"></span><span id="stateText">Sẵn sàng</span></div>
+          </div>
+          <canvas id="scene"></canvas>
+          <div class="scene-fallback is-visible" id="sceneFallback" role="status" aria-live="polite">
+            <svg class="fallback-flask" viewBox="0 0 360 250" aria-hidden="true">
+              <defs>
+                <linearGradient id="fallbackGlass" x1="0" x2="1" y1="0" y2="1">
+                  <stop offset="0" stop-color="#d7f7ff" stop-opacity=".38"/>
+                  <stop offset="1" stop-color="#70d7ef" stop-opacity=".08"/>
+                </linearGradient>
+                <linearGradient id="fallbackLiquid" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0" stop-color="#e7f2f5" stop-opacity=".25"/>
+                  <stop offset="1" stop-color="#c9dbe1" stop-opacity=".15"/>
+                </linearGradient>
+              </defs>
+              <ellipse cx="180" cy="224" rx="102" ry="12" fill="#4dd8e8" opacity=".12"/>
+              <path d="M151 20 L209 20 L209 90 Q209 102 223 112 Q270 148 260 190 Q253 218 180 218 Q107 218 100 190 Q90 148 137 112 Q151 102 151 90 Z" fill="url(#fallbackGlass)" stroke="#a9e8f5" stroke-width="4"/>
+              <path d="M125 157 Q180 145 235 157 L250 188 Q252 207 180 210 Q108 207 110 188 Z" fill="url(#fallbackLiquid)"/>
+              <path d="M151 20 L209 20 M151 28 L209 28" stroke="#c6f5ff" stroke-width="5" stroke-linecap="round"/>
+              <g fill="#10151c" stroke="#687587" stroke-width="1.5">
+                <path d="M144 191 l13 -12 12 8 -5 14 -16 3 Z"/>
+                <path d="M174 198 l9 -15 13 5 4 13 -13 5 Z"/>
+                <path d="M203 190 l12 -10 11 9 -4 12 -15 2 Z"/>
+                <path d="M166 177 l8 -8 9 4 -2 9 -11 2 Z"/>
+              </g>
+              <g fill="none" stroke="#baf6ff" stroke-width="3" opacity=".9">
+                <circle class="fallback-bubble bubble-a" cx="146" cy="148" r="5"/>
+                <circle class="fallback-bubble bubble-b" cx="191" cy="139" r="7"/>
+                <circle class="fallback-bubble bubble-c" cx="218" cy="151" r="4"/>
+                <circle class="fallback-bubble bubble-d" cx="172" cy="120" r="4"/>
+              </g>
+              <g fill="#8deeff" font-family="Arial,sans-serif" font-size="12" font-weight="700">
+                <text x="269" y="76">H₂S ↑</text>
+                <text x="20" y="195">FeS</text>
+                <text x="20" y="211" font-size="10" font-weight="400">+ dung dịch HCl</text>
+              </g>
+            </svg>
+            <div class="fallback-copy">
+              <strong>Minh họa phản ứng FeS + HCl</strong>
+              <span id="sceneFallbackStatus">Đang nạp thư viện 3D. Hình minh họa này được hiển thị trong lúc chờ.</span>
+              <span>Phần mô phỏng, đồ thị và các nút điều khiển vẫn hoạt động độc lập.</span>
+            </div>
+          </div>
+          <div class="scene-caption"><span>Kéo để xoay · Cuộn để phóng to/thu nhỏ</span><span id="sceneTemp">25 °C · 100 mL HCl · Mỗi vạch 50 mL</span></div>
+        </div>
+
+        <div class="metrics">
+          <div class="panel metric">
+            <div class="metric-label">Thể tích H₂S thu hiện tại</div>
+            <div class="metric-value"><span id="gasMetric">0,0</span><span class="metric-unit">mL</span></div>
+            <div class="metric-foot" id="ctMetric">HCl tức thời · — M</div>
+          </div>
+          <div class="panel metric">
+            <div class="metric-label">Thời gian mô phỏng</div>
+            <div class="metric-value"><span id="timeMetric">0,0</span><span class="metric-unit">s</span></div>
+            <div class="metric-foot">Giây mô phỏng đã trôi qua</div>
+          </div>
+          <div class="panel metric">
+            <div class="metric-label">Tốc độ sinh H₂S hiện tại</div>
+            <div class="metric-value"><span id="rateMetric">—</span><span class="metric-unit">mL/s</span></div>
+            <div class="metric-foot">Theo mô hình trước hiệu chỉnh thu khí</div>
+          </div>
+          <div class="panel metric">
+            <div class="metric-label">FeS rắn còn lại</div>
+            <div class="metric-value"><span id="massMetric">1,76</span><span class="metric-unit">g</span></div>
+            <div class="metric-foot" id="massFoot">Ban đầu · 1,76 g</div>
+          </div>
+        </div>
+
+        <div class="bottom-grid">
+          <section class="panel chart-panel">
+            <div class="chart-head">
+              <h2 class="section-heading">Vùng B · Mô phỏng động học</h2>
+              <div class="chart-foot">Mô hình Shrinking Core đã hiệu chỉnh</div>
+            </div>
+            <div class="result-list">
+              <div class="result-row"><span>Tốc độ sinh khí ban đầu v₀</span><strong id="initialRate">—</strong></div>
+              <div class="result-row"><span>Thời gian trễ thu khí t<sub>lag</sub></span><strong id="lagValue">—</strong></div>
+              <div class="result-row"><span>Thời điểm đạt 95% và 99% chuyển hóa</span><strong id="conversionTimes">—</strong></div>
+              <div class="result-row"><span>H₂S thu được dự kiến</span><strong id="predictedVolume">—</strong></div>
+            </div>
+            <div id="chartLegend" class="chart-legend" aria-label="Chú giải đồ thị"></div>
+            <canvas id="chart" aria-label="Đồ thị thể tích H₂S thu được theo thời gian"></canvas>
+            <div class="chart-foot">Đường dọc chỉ thời gian đang mô phỏng. CSV được đối chiếu với đường có nồng độ HCl đang chọn.</div>
+          </section>
+
+          <section class="panel result-panel">
+            <h2 class="section-heading">Vùng A · Tính toán lý thuyết</h2>
+            <p class="chart-foot">Theo phương trình hóa học ở thời điểm phản ứng hoàn toàn</p>
+            <div class="result-list">
+              <div class="result-row"><span>Chất giới hạn</span><strong>FeS</strong></div>
+              <div class="result-row"><span>FeS ban đầu</span><strong id="fesInitial">—</strong></div>
+              <div class="result-row"><span>FeS đã phản ứng</span><strong id="fesConsumed">—</strong></div>
+              <div class="result-row"><span>HCl ban đầu</span><strong id="hclInitial">—</strong></div>
+              <div class="result-row"><span>HCl đã phản ứng</span><strong id="hclConsumed">—</strong></div>
+              <div class="result-row"><span>HCl còn dư</span><strong id="hclRemaining">—</strong></div>
+              <div class="result-row"><span>Nồng độ HCl dư</span><strong id="ctEnd">—</strong></div>
+              <div class="result-row"><span>FeCl₂ tạo thành</span><strong id="fecl2Value">—</strong></div>
+              <div class="result-row"><span>H₂S tối đa</span><strong id="theoryValue">—</strong></div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-top"><span>Chuyển hóa FeS hiện tại</span><strong id="progressText">0%</strong></div>
+              <div class="progress"><div id="progressBar"></div></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel result-panel comparison">
+          <h2 class="section-heading">Đối chiếu CSV thực nghiệm</h2>
+          <div class="data-tools">
+            <button class="small-action" id="exportBtn">↓ Xuất CSV mô phỏng</button>
+            <button class="small-action" id="loadCsvBtn">↑ Nạp CSV thực nghiệm</button>
+            <input id="csvInput" type="file" accept=".csv,.txt,text/csv,text/plain" />
+            <button class="small-action" id="clearCsvBtn">Xóa CSV</button>
+            <span class="real-status" id="realStatus" role="status"></span>
+          </div>
+          <div id="errorResults" hidden>
+            <div class="error-summary">
+              <div><span>MAE</span><strong id="maeValue">—</strong></div>
+              <div><span>MAPE</span><strong id="mapeValue">—</strong></div>
+              <div><span>Sai số lớn nhất</span><strong id="maxErrorValue">—</strong></div>
+            </div>
+            <p class="chart-foot">MAPE chỉ dùng các mốc có V thực nghiệm lớn hơn 0 và sai số phần trăm hữu hạn.</p>
+            <div class="error-scroll" tabindex="0" aria-label="Bảng sai số từng mốc">
+              <table class="error-table" aria-label="Sai số từng mốc">
+                <thead><tr><th scope="col">t (s)</th><th scope="col">V thực nghiệm (mL)</th><th scope="col">V mô phỏng (mL)</th><th scope="col">Eᵢ (mL)</th><th scope="col">%Eᵢ</th></tr></thead>
+                <tbody id="errorRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <div class="note-box">
+          <strong>Hiệu chỉnh minh họa.</strong> Các mặc định chưa được khớp với số đo FeS–HCl. H₂S có độc tính cao và mùi có thể mất đi khi tiếp xúc. <a href="https://www.cdc.gov/niosh/npg/npgd0337.html">CDC/NIOSH</a>
+        </div>
+      </section>
+    </div>
+    <footer class="footer">Mô hình học tập · FeS + 2HCl → FeCl₂ + H₂S ↑</footer>
+  </main>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
